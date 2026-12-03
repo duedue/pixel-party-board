@@ -60,3 +60,8 @@ To regenerate `shot-lineup.png`, run `node tools/make-lineup.mjs`. It uses only
 built-in Node modules and the existing sprite data; its PNG output is deterministic.
 It writes a screenshot placeholder only when that file is missing, and overwrites
 real captures only when you pass `--placeholders`.
+
+## TODO
+
+Retake the three screenshots when a display of at least 1280×980 is available:
+the current images still show the old "World …" map tab label (now "Map").
