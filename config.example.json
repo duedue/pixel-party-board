@@ -1,0 +1,19 @@
+{
+  "title": "Pixel Party Board",
+  "lang": "en",
+  "hero": {
+    "name": "Hero",
+    "session": "window-a",
+    "look": "leader"
+  },
+  "parties": {
+    "auto": true,
+    "idleHours": 24,
+    "added": [
+      "window-b"
+    ],
+    "removed": [],
+    "alias": {},
+    "gender": {}
+  }
+}

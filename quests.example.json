@@ -1,0 +1,21 @@
+{
+  "generatedAt": "2026-01-01T00:00:00Z",
+  "sprint": "Demo",
+  "epics": [
+    {
+      "key": "DEMO-1",
+      "summary": "Example milestone",
+      "issues": [
+        {
+          "key": "DEMO-2",
+          "summary": "Example task",
+          "status": "In progress",
+          "statusCategory": "indeterminate",
+          "urgent": false,
+          "accepted": false
+        }
+      ]
+    }
+  ],
+  "standalone": []
+}

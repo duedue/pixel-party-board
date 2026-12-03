@@ -1,0 +1,6 @@
+data/
+*.log
+*.pid
+*.bak-*
+node_modules/
+.DS_Store

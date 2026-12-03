@@ -1,0 +1,56 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Agent|SendMessage|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "PIXEL_PARTY_BOARD_DATA_DIR=/path/to/data PIXEL_PARTY_BOARD_ROOTS=/path/to/projects node /path/to/hook.mjs"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Agent|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "PIXEL_PARTY_BOARD_DATA_DIR=/path/to/data PIXEL_PARTY_BOARD_ROOTS=/path/to/projects node /path/to/hook.mjs"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "PIXEL_PARTY_BOARD_DATA_DIR=/path/to/data PIXEL_PARTY_BOARD_ROOTS=/path/to/projects node /path/to/hook.mjs"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "PIXEL_PARTY_BOARD_DATA_DIR=/path/to/data PIXEL_PARTY_BOARD_ROOTS=/path/to/projects node /path/to/hook.mjs"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "PIXEL_PARTY_BOARD_DATA_DIR=/path/to/data PIXEL_PARTY_BOARD_ROOTS=/path/to/projects node /path/to/hook.mjs"
+          }
+        ]
+      }
+    ]
+  }
+}

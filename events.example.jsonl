@@ -1,0 +1,4 @@
+{"ts": 1767225600000, "session_id": "00000000-0000-0000-0000-000000000000", "event": "SessionStart", "tool": "", "agent_type": "", "to": "", "desc": "", "kind": "", "id": ""}
+{"ts": 1767225601000, "session_id": "00000000-0000-0000-0000-000000000000", "event": "PreToolUse", "tool": "SendMessage", "agent_type": "", "to": "window-b", "desc": "Example coordination", "kind": "", "id": ""}
+{"ts": 1767225602000, "session_id": "00000000-0000-0000-0000-000000000000", "event": "PreToolUse", "tool": "Agent", "agent_type": "pioneer", "to": "", "desc": "Example task", "kind": "", "id": ""}
+{"ts": 1767225603000, "session_id": "00000000-0000-0000-0000-000000000000", "event": "SubagentStop", "tool": "", "agent_type": "pioneer", "to": "", "desc": "", "kind": "", "id": ""}
