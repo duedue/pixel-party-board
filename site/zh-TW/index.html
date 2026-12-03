@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Party Board — 讓你的程式工作視窗，集合成像素 RPG 隊伍。</title>
+<meta name="description" content="讓你的程式工作視窗，集合成像素 RPG 隊伍。">
+<meta name="color-scheme" content="dark light">
+<link rel="canonical" href="https://duedue.github.io/pixel-party-board/zh-TW/">
+<link rel="alternate" hreflang="en" href="https://duedue.github.io/pixel-party-board/">
+<link rel="alternate" hreflang="zh-TW" href="https://duedue.github.io/pixel-party-board/zh-TW/">
+<link rel="alternate" hreflang="x-default" href="https://duedue.github.io/pixel-party-board/">
+<link rel="icon" type="image/png" href="../assets/favicon.png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/site.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pixel Party Board">
+<meta property="og:title" content="Pixel Party Board">
+<meta property="og:description" content="讓你的程式工作視窗，集合成像素 RPG 隊伍。">
+<meta property="og:url" content="https://duedue.github.io/pixel-party-board/zh-TW/">
+<meta property="og:image" content="https://duedue.github.io/pixel-party-board/assets/icon-512.png">
+<meta property="og:image:alt" content="Pixel Party Board icon">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="site-header"><div class="wrap">
+<a class="brand" href="./">Pixel Party Board</a>
+<nav aria-label="主要導覽"><a href="#features">主要功能</a><a href="#quickstart">快速開始</a><a href="../" hreflang="en" lang="en">English</a></nav>
+</div></header>
+<main id="main">
+<section class="hero" id="hero"><div class="wrap">
+<img class="logo" src="../assets/icon-512.png" width="112" height="112" alt="Pixel Party Board icon">
+<h1>Pixel Party Board</h1><p class="lead">讓你的程式工作視窗，集合成像素 RPG 隊伍。</p>
+<div class="actions"><a class="btn" href="#quickstart">組成你的隊伍</a><a class="btn" href="https://github.com/duedue/pixel-party-board">在 GitHub 查看</a></div>
+<p class="meta">本機儀表板 · Node 22 · MIT</p>
+</div></section>
+<section class="block alt" id="features"><div class="wrap"><h2>主要功能</h2><ul class="grid"><li class="card"><h3>一個視窗就能開始</h3><p>只有一個活躍的 Claude Code 視窗時，它會成為主角，執行中的子代理則是隊伍成員。</p></li>
+<li class="card"><h3>跨視窗的小隊</h3><p>其他視窗的工作會以小隊呈現，地圖最多同時顯示八支小隊。</p></li>
+<li class="card"><h3>六種職業</h3><p>代理可擔任 pioneer、art、scholar、sentinel、aide 或 observer。可在 config.json 自訂類型對應。</p></li>
+<li class="card"><h3>兩種介面語言</h3><p>儀表板可選擇英文或繁體中文。</p></li>
+<li class="card"><h3>選用任務看板</h3><p>提供本機任務資料，就能在隊伍旁追蹤議題與進度。</p></li>
+<li class="card"><h3>選用首領房間</h3><p>由你設定的指令可提供合併請求狀態，並呈現為首領房間。</p></li></ul></div></section>
+<section class="block" id="how"><div class="wrap"><h2>運作方式</h2><p>Claude Code hook 將活動附加到本機事件檔。Node 伺服器讀取檔案，且只在 127.0.0.1 提供儀表板。選用的可信任 MR 指令可提供房間資料。</p><pre tabindex="0">Claude Code hook -&gt; events.jsonl -&gt; 本機 Node 伺服器 -&gt; 瀏覽器頁面
+                                         ^             僅限 127.0.0.1
+                                         |
+                                   選用 MR 指令</pre></div></section>
+<section class="block alt" id="screenshots"><div class="wrap"><h2>畫面預覽</h2><p>角色排列是自動產生的美術圖。其餘三個框線面板是中性佔位圖，等待以合成資料拍攝的截圖。</p><div class="show"><figure class="lineup"><img src="../assets/shot-lineup.png" width="1280" height="400" alt="像素角色排列：主角、pioneer、art、scholar、sentinel、aide 與 observer" loading="lazy"><figcaption>主角與六種職業的精靈圖，直接從專案的像素資料繪製。</figcaption></figure><figure class="capture"><img src="../assets/shot-map.png" width="1280" height="800" alt="標示截圖待補的主地圖佔位圖" loading="lazy"><figcaption>地圖截圖待補：主角、小隊與活動中的子代理。</figcaption></figure><figure class="capture"><img src="../assets/shot-squad.png" width="1280" height="800" alt="標示截圖待補的小隊詳情佔位圖" loading="lazy"><figcaption>小隊詳情截圖待補：成員與目前活動。</figcaption></figure><figure class="capture"><img src="../assets/shot-settings.png" width="1280" height="800" alt="標示截圖待補的設定面板佔位圖" loading="lazy"><figcaption>設定面板截圖待補：外觀、語言與小隊選項。</figcaption></figure></div></div></section>
+<section class="block" id="quickstart"><div class="wrap"><h2>快速開始</h2><p>需要 Node 22、Claude Code 與 POSIX shell，無須安裝套件。</p><p>啟動前，先備份 ~/.claude/settings.json，再合併 hooks.example.json 的 hooks 物件並保留既有 hook。替換佔位路徑，需要時在 hook 與伺服器兩側都設定 PIXEL_PARTY_BOARD_DATA_DIR 和 PIXEL_PARTY_BOARD_ROOTS。</p>
+<pre tabindex="0"><code>git clone https://github.com/duedue/pixel-party-board.git
+cd pixel-party-board
+./start.sh</code></pre>
+<p>啟動後開啟 http://127.0.0.1:8765/。停止時以相同的資料目錄環境執行 ./stop.sh。</p><p><a href="https://github.com/duedue/pixel-party-board#readme">完整安裝與設定說明請見 README</a></p></div></section>
+<section class="block alt" id="privacy"><div class="wrap"><h2>隱私</h2><p>伺服器只監聽 127.0.0.1；同一台電腦的其他使用者也能存取 loopback。hook 儲存時間戳記、工作階段與代理識別碼、事件與工具類型、對象及簡短描述。描述和視窗標題可能包含專案名稱、議題編號或檔名。不會儲存提示詞或指令內容。可用 PIXEL_PARTY_BOARD_ROOTS 限制收集範圍。</p><p>儀表板與本網站不會自動對外發出請求，字型也只使用本機字型。點擊程式庫或已設定的議題連結時，會連線到該目的地。選用的 MR 指令只有設定後才會執行，並可能連線到你選擇的服務；請使用可信任的指令。</p></div></section>
+<section class="block" id="roadmap"><div class="wrap"><h2>開發路線圖</h2><p>路線圖規劃更簡單的安裝方式與更多整合；這是計畫，而非發行承諾。</p><a href="https://github.com/duedue/pixel-party-board/blob/main/ROADMAP.md">閱讀開發路線圖</a></div></section>
+<section class="block alt" id="license"><div class="wrap"><h2>授權</h2><p>程式碼與美術素材皆採用 MIT 授權。README 說明了專案使用 AI 輔助製作美術的情況。</p><a href="https://github.com/duedue/pixel-party-board/blob/main/LICENSE">閱讀 MIT 授權條款</a></div></section>
+</main>
+<footer><div class="wrap"><span>Pixel Party Board · MIT · 2026 Michael Tsai</span><a href="https://github.com/duedue/pixel-party-board">GitHub</a></div></footer>
+</body>
+</html>

@@ -2,7 +2,7 @@
 set -eu
 D=$(CDPATH= cd -P "$(dirname "$0")/.." && pwd -P)
 cd "$D"
-T=$(mktemp -d)
+T=$(mktemp -d "$D/.mutations.XXXXXX")
 ACTIVE=
 restore() {
   if [ -n "$ACTIVE" ]; then cp "$T/original" "$ACTIVE"; fi
@@ -16,8 +16,8 @@ else
   cat "$T/baseline.log"; echo 'FAIL baseline'; exit 1
 fi
 COUNT=0
-for KIND in fields unknown host roots url implicit job-enum job-override lang-enum locale-parity; do
-  case "$KIND" in locale-parity) ACTIVE=locales/zh-Hant.json;; roots) ACTIVE=hook.mjs;; job-override) ACTIVE=jobs.mjs;; *) ACTIVE=server.mjs;; esac
+for KIND in fields unknown host roots url implicit job-enum job-override lang-enum locale-parity site-script site-missing-image; do
+  case "$KIND" in site-script|site-missing-image) ACTIVE=site/index.html;; locale-parity) ACTIVE=locales/zh-Hant.json;; roots) ACTIVE=hook.mjs;; job-override) ACTIVE=jobs.mjs;; *) ACTIVE=server.mjs;; esac
   cp "$ACTIVE" "$T/original"
   node test/mutate.mjs "$KIND"
   if sh test/smoke.sh > "$T/$KIND.log" 2>&1; then
@@ -31,4 +31,4 @@ for KIND in fields unknown host roots url implicit job-enum job-override lang-en
   cp "$T/original" "$ACTIVE"
   ACTIVE=
 done
-echo "PASS $COUNT/10 mutations turned red; originals restored with cp"
+echo "PASS $COUNT/12 mutations turned red; originals restored with cp"

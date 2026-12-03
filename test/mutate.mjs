@@ -1,8 +1,10 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 const kind = process.argv[2];
-const file = kind === 'locale-parity' ? 'locales/zh-Hant.json' : kind === 'roots' ? 'hook.mjs' : kind === 'job-override' ? 'jobs.mjs' : 'server.mjs';
+const file = kind.startsWith('site-') ? 'site/index.html' : kind === 'locale-parity' ? 'locales/zh-Hant.json' : kind === 'roots' ? 'hook.mjs' : kind === 'job-override' ? 'jobs.mjs' : 'server.mjs';
 let s = readFileSync(file, 'utf8'), from, to;
 switch (kind) {
+  case 'site-script': from = '</head>'; to = '<script src="https://example.invalid/x.js"></script>\n</head>'; break;
+  case 'site-missing-image': from = 'src="assets/icon-512.png"'; to = 'src="assets/missing-image.png"'; break;
   case 'lang-enum': from = 'LANGS.includes(s) ? s : undefined'; to = 's'; break;
   case 'locale-parity': {
     const locale = JSON.parse(s); delete locale[Object.keys(locale)[0]];

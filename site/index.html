@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Party Board — Your coding windows, gathered into a pixel RPG party.</title>
+<meta name="description" content="Your coding windows, gathered into a pixel RPG party.">
+<meta name="color-scheme" content="dark light">
+<link rel="canonical" href="https://duedue.github.io/pixel-party-board/">
+<link rel="alternate" hreflang="en" href="https://duedue.github.io/pixel-party-board/">
+<link rel="alternate" hreflang="zh-TW" href="https://duedue.github.io/pixel-party-board/zh-TW/">
+<link rel="alternate" hreflang="x-default" href="https://duedue.github.io/pixel-party-board/">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="stylesheet" href="assets/site.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pixel Party Board">
+<meta property="og:title" content="Pixel Party Board">
+<meta property="og:description" content="Your coding windows, gathered into a pixel RPG party.">
+<meta property="og:url" content="https://duedue.github.io/pixel-party-board/">
+<meta property="og:image" content="https://duedue.github.io/pixel-party-board/assets/icon-512.png">
+<meta property="og:image:alt" content="Pixel Party Board icon">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="zh_TW">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap">
+<a class="brand" href="./">Pixel Party Board</a>
+<nav aria-label="Main navigation"><a href="#features">Features</a><a href="#quickstart">Quick start</a><a href="zh-TW/" hreflang="zh-TW" lang="zh-TW">繁體中文</a></nav>
+</div></header>
+<main id="main">
+<section class="hero" id="hero"><div class="wrap">
+<img class="logo" src="assets/icon-512.png" width="112" height="112" alt="Pixel Party Board icon">
+<h1>Pixel Party Board</h1><p class="lead">Your coding windows, gathered into a pixel RPG party.</p>
+<div class="actions"><a class="btn" href="#quickstart">Build your party</a><a class="btn" href="https://github.com/duedue/pixel-party-board">View on GitHub</a></div>
+<p class="meta">Local dashboard · Node 22 · MIT</p>
+</div></section>
+<section class="block alt" id="features"><div class="wrap"><h2>Features</h2><ul class="grid"><li class="card"><h3>One window is enough</h3><p>A single active Claude Code window becomes the hero, with running subagents as party members.</p></li>
+<li class="card"><h3>Squads across windows</h3><p>Follow work in other windows as squads, with up to eight squads visible on the map.</p></li>
+<li class="card"><h3>Six job classes</h3><p>Agents take on pioneer, art, scholar, sentinel, aide or observer roles. Custom mappings live in config.json.</p></li>
+<li class="card"><h3>Two interface languages</h3><p>Choose English or Traditional Chinese for the dashboard.</p></li>
+<li class="card"><h3>Optional quest board</h3><p>Supply local quest data to follow issues and progress alongside your party.</p></li>
+<li class="card"><h3>Optional boss rooms</h3><p>A command you configure can provide merge-request status as boss rooms.</p></li></ul></div></section>
+<section class="block" id="how"><div class="wrap"><h2>How it works</h2><p>Claude Code hooks append activity to a local events file. The Node server reads that file and serves the dashboard on 127.0.0.1 only. An optional, trusted MR command supplies room data.</p><pre tabindex="0">Claude Code hook -&gt; events.jsonl -&gt; local Node server -&gt; browser page
+                                         ^             127.0.0.1 only
+                                         |
+                              optional MR command</pre></div></section>
+<section class="block alt" id="screenshots"><div class="wrap"><h2>Screenshots</h2><p>The lineup is generated artwork. The three framed panels are neutral placeholders awaiting synthetic-data captures.</p><div class="show"><figure class="lineup"><img src="assets/shot-lineup.png" width="1280" height="400" alt="Pixel sprite lineup: hero, pioneer, art, scholar, sentinel, aide and observer" loading="lazy"><figcaption>The hero and six job sprites, rendered directly from the project sprite data.</figcaption></figure><figure class="capture"><img src="assets/shot-map.png" width="1280" height="800" alt="Placeholder labelled screenshot pending for the main map" loading="lazy"><figcaption>Map capture pending: the hero, squads and active subagents.</figcaption></figure><figure class="capture"><img src="assets/shot-squad.png" width="1280" height="800" alt="Placeholder labelled screenshot pending for a squad detail view" loading="lazy"><figcaption>Squad detail capture pending: members and their current activity.</figcaption></figure><figure class="capture"><img src="assets/shot-settings.png" width="1280" height="800" alt="Placeholder labelled screenshot pending for the settings panel" loading="lazy"><figcaption>Settings capture pending: appearance, language and squad choices.</figcaption></figure></div></div></section>
+<section class="block" id="quickstart"><div class="wrap"><h2>Quick start</h2><p>Requires Node 22, Claude Code and a POSIX shell. No package installation is needed.</p><p>Before starting, back up ~/.claude/settings.json and merge the hooks object from hooks.example.json, preserving existing hooks. Replace placeholder paths and set PIXEL_PARTY_BOARD_DATA_DIR and PIXEL_PARTY_BOARD_ROOTS for both hooks and server when needed.</p>
+<pre tabindex="0"><code>git clone https://github.com/duedue/pixel-party-board.git
+cd pixel-party-board
+./start.sh</code></pre>
+<p>Open http://127.0.0.1:8765/ after starting. Stop with ./stop.sh using the same data directory environment.</p><p><a href="https://github.com/duedue/pixel-party-board#readme">Full installation and configuration in the README</a></p></div></section>
+<section class="block alt" id="privacy"><div class="wrap"><h2>Privacy</h2><p>The server listens on 127.0.0.1 only; other users on the same machine can also reach loopback. The hook stores timestamps, session and agent ids, event and tool types, targets and short descriptions. Descriptions and window titles can contain project names, ticket numbers or file names. Prompts and command contents are not stored. Use PIXEL_PARTY_BOARD_ROOTS to limit collection.</p><p>The dashboard and this website make no automatic external requests and use local fonts. Clicking a repository or configured issue link contacts that destination. The optional MR command runs only when configured and may contact services you choose; use a command you trust.</p></div></section>
+<section class="block" id="roadmap"><div class="wrap"><h2>Roadmap</h2><p>The roadmap plans simpler installation and broader integrations; it is a plan, not a release promise.</p><a href="https://github.com/duedue/pixel-party-board/blob/main/ROADMAP.md">Read the roadmap</a></div></section>
+<section class="block alt" id="license"><div class="wrap"><h2>License</h2><p>Code and art assets are available under the MIT License. The project documents its AI-assisted art in the README.</p><a href="https://github.com/duedue/pixel-party-board/blob/main/LICENSE">Read the MIT License</a></div></section>
+</main>
+<footer><div class="wrap"><span>Pixel Party Board · MIT · 2026 Michael Tsai</span><a href="https://github.com/duedue/pixel-party-board">GitHub</a></div></footer>
+</body>
+</html>

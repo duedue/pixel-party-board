@@ -1,8 +1,41 @@
 # Pixel Party Board
+<img src="docs/images/pixel-party-board-icon.png" alt="Pixel Party Board icon" width="72" align="right">
+**Website: <https://duedue.github.io/pixel-party-board/>** ([繁體中文](https://duedue.github.io/pixel-party-board/zh-TW/)) · [Roadmap](ROADMAP.md)
 
 A local RPG-style dashboard for Claude Code windows: the main window is the hero,
 other windows are squads, subagents are party members, and optional merge requests
 (MRs) appear as boss rooms. The interface defaults to English, with Traditional Chinese available.
+
+## Features
+
+- Turn a single Claude Code window into a hero with its running subagents.
+- Follow other windows as squads on a pixel RPG map.
+- Give agents six job classes, with custom type mappings.
+- Choose English or Traditional Chinese for the app interface.
+- Show optional quests from a local JSON file.
+- Turn optional merge-request command output into boss rooms.
+- Keep hook data and the dashboard local, with a server bound to 127.0.0.1.
+- Run on Node 22 with no package installation.
+
+## Architecture overview
+
+```text
+Claude Code hook -> events.jsonl -> local Node server -> browser page
+                                         ^             127.0.0.1 only
+                                         |
+                              optional MR command
+```
+
+## Quick start
+
+With Node 22 available, get the project with these commands. Complete the hook
+setup in the installation section before running the final command.
+
+```sh
+git clone https://github.com/duedue/pixel-party-board.git
+cd pixel-party-board
+./start.sh
+```
 
 ## Requirements and installation
 
@@ -159,6 +192,19 @@ Verify with `node --check` and `curl`, not with headless Chrome (it leaves many 
 Run `sh test/smoke.sh` for isolated synthetic-data checks and
 `sh test/mutations.sh` for regression sensitivity checks. Tests pick a free port,
 use temporary directories and clean up their server processes.
+
+## Website preview
+
+Preview the static website without installing dependencies:
+
+```sh
+cd site && python3 -m http.server 8080 --bind 127.0.0.1
+```
+
+Open `http://127.0.0.1:8080/` or `http://127.0.0.1:8080/zh-TW/`.
+Regenerate the sprite lineup and neutral screenshot placeholders with
+`node tools/make-lineup.mjs` from the repository root. This overwrites all four
+showcase PNGs; see [the screenshot guide](docs/SCREENSHOTS.md) before replacing them.
 
 ## License
 

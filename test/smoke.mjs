@@ -52,6 +52,98 @@ function runHook(input, extra = {}, dir = ROOT) {
 const sid = '00000000-0000-0000-0000-000000000000';
 const event = { cwd: '/projects/demo', session_id: sid, hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_input: { description: 'Synthetic task', subagent_type: 'pioneer' } };
 try {
+  const siteRoot = path.join(ROOT, 'site');
+  const pages = ['index.html', 'zh-TW/index.html'].map(file => ({
+    file, html: readFileSync(path.join(siteRoot, file), 'utf8'),
+  }));
+  function attributes(tag) {
+    return Object.fromEntries([...tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)]
+      .map(m => [m[1].toLowerCase(), m[2] ?? m[3] ?? m[4]]));
+  }
+  const ids = html => [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(m => m[1]);
+  function localFile(file, ref) {
+    const url = new URL(ref, 'https://site.invalid/' + file);
+    assert.equal(url.origin, 'https://site.invalid', ref);
+    const resolved = path.resolve(siteRoot, '.' + decodeURIComponent(url.pathname));
+    assert(resolved === siteRoot || resolved.startsWith(siteRoot + path.sep), ref);
+    const target = statSync(resolved).isDirectory() ? path.join(resolved, 'index.html') : resolved;
+    assert(statSync(target).isFile(), ref);
+    assert(realpathSync(target).startsWith(realpathSync(siteRoot) + path.sep), ref);
+    if (url.hash) assert(ids(readFileSync(target, 'utf8')).includes(decodeURIComponent(url.hash.slice(1))), ref);
+    return path.relative(siteRoot, target);
+  }
+  for (const { file, html } of pages) {
+    await check(`static site ${file} has no scripts or external resources and all links resolve`, () => {
+      assert.doesNotMatch(html, /<script\b/i);
+      for (const match of html.matchAll(/<[a-z][^>]*>/gi)) {
+        const tag = match[0], a = attributes(tag);
+        assert(!Object.keys(a).some(k => /^on/i.test(k)), 'inline event handler');
+        for (const key of ['href', 'src']) {
+          if (!(key in a)) continue;
+          const ref = a[key], external = /^(?:[a-z][\w+.-]*:|\/\/)/i.test(ref);
+          const allowed = /^<a\b/i.test(tag) || (/^<link\b/i.test(tag) && /^(canonical|alternate)$/.test(a.rel));
+          if (external) { assert(allowed && /^https?:\/\//.test(ref), ref); continue; }
+          localFile(file, ref);
+        }
+        assert(!('srcset' in a) && !('style' in a), 'resource-bearing attribute needs validation');
+        if (/^<img\b/i.test(tag)) assert('alt' in a && a.alt.trim(), 'missing image alt');
+      }
+      assert.match(html, /class="skip" href="#main"/);
+      assert.match(html, /rel="canonical"/); assert.match(html, /hreflang="en"/);
+      assert.match(html, /hreflang="zh-TW"/); assert.match(html, /property="og:image"/);
+    });
+  }
+  await check('site locales have identical images and section ids, with local-only CSS', () => {
+    const images = ({ file, html }) => [...html.matchAll(/<img\b[^>]*>/gi)]
+      .map(m => localFile(file, attributes(m[0]).src)).sort();
+    const sections = ({ html }) => [...html.matchAll(/<section\b[^>]*>/gi)].map(m => attributes(m[0]).id).sort();
+    assert.deepEqual(images(pages[0]), images(pages[1]));
+    assert.deepEqual(sections(pages[0]), sections(pages[1]));
+    assert.deepEqual(sections(pages[0]), ['features', 'hero', 'how', 'license', 'privacy', 'quickstart', 'roadmap', 'screenshots']);
+    const css = readFileSync(path.join(siteRoot, 'assets/site.css'), 'utf8');
+    assert.doesNotMatch(css, /@import|url\s*\(/i);
+    assert.match(css, /prefers-color-scheme/); assert.match(css, /image-rendering: pixelated/);
+  });
+  await check('README carries the exact project icon, website line and overview', () => {
+    const readme = readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+    assert(readme.startsWith('# Pixel Party Board\n<img src="docs/images/pixel-party-board-icon.png" alt="Pixel Party Board icon" width="72" align="right">\n'));
+    assert(readme.includes('**Website: <https://duedue.github.io/pixel-party-board/>** ([繁體中文](https://duedue.github.io/pixel-party-board/zh-TW/)) · [Roadmap](ROADMAP.md)'));
+    assert(readme.includes('## Features') && readme.includes('## Architecture overview') && readme.includes('## Website preview'));
+  });
+  await check('Pages workflow has only main site-path pushes and manual dispatch', () => {
+    const workflow = readFileSync(path.join(ROOT, '.github/workflows/pages.yml'), 'utf8');
+    const triggers = workflow.split('on:\n')[1].split('\npermissions:')[0].trim();
+    assert.equal(triggers, 'push:\n    branches: [main]\n    paths: ["site/**", ".github/workflows/pages.yml"]\n  workflow_dispatch:');
+    assert.deepEqual([...workflow.matchAll(/uses: (\S+)/g)].map(m => m[1]),
+      ['actions/checkout@v7', 'actions/configure-pages@v6', 'actions/upload-pages-artifact@v5', 'actions/deploy-pages@v5']);
+    assert.match(workflow, /path: site\n/);
+  });
+  await check('asset generator runs without dependencies and produces deterministic PNGs', () => {
+    const generated = path.join(T, 'generated');
+    mkdirSync(path.join(generated, 'tools'), { recursive: true });
+    copyFileSync(path.join(ROOT, 'tools/make-lineup.mjs'), path.join(generated, 'tools/make-lineup.mjs'));
+    copyFileSync(path.join(ROOT, 'sprites.js'), path.join(generated, 'sprites.js'));
+    const script = path.join(generated, 'tools/make-lineup.mjs');
+    assert.equal(spawnSync(process.execPath, ['--check', script]).status, 0);
+    const run = () => { const r = spawnSync(process.execPath, [script], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); };
+    run();
+    const signature = Buffer.from('89504e470d0a1a0a', 'hex');
+    const names = ['lineup', 'map', 'squad', 'settings'];
+    const first = names.map(name => readFileSync(path.join(generated, `site/assets/shot-${name}.png`)));
+    run();
+    names.forEach((name, i) => {
+      const png = readFileSync(path.join(generated, `site/assets/shot-${name}.png`));
+      assert.deepEqual(png, first[i]); assert.deepEqual(png.subarray(0, 8), signature);
+      assert.equal(png.readUInt32BE(16), 1280); assert.equal(png.readUInt32BE(20), i === 0 ? 400 : 800);
+      const shipped = readFileSync(path.join(siteRoot, `assets/shot-${name}.png`));
+      assert.deepEqual(shipped.subarray(0, 8), signature);
+      assert.equal(shipped.readUInt32BE(16), 1280); assert.equal(shipped.readUInt32BE(20), i === 0 ? 400 : 800);
+    });
+    for (const [file, size] of [['docs/images/pixel-party-board-icon.png', 256], ['site/assets/favicon.png', 32], ['site/assets/apple-touch-icon.png', 180], ['site/assets/icon-512.png', 512]]) {
+      const png = readFileSync(path.join(ROOT, file)); assert.deepEqual(png.subarray(0, 8), signature);
+      assert.equal(png.readUInt32BE(16), size); assert.equal(png.readUInt32BE(20), size);
+    }
+  });
   const eventsFile = path.join(data, 'events.jsonl');
   const putEvents = events => writeFileSync(eventsFile, events.map(e => JSON.stringify(e)).join('\n') + '\n');
   const agentEvent = (session_id, extra = {}) => ({ ts: Date.now() - 1000, session_id, event: 'PreToolUse', tool: 'Agent', agent_type: 'pioneer', desc: 'Single-window task', ...extra });

@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 D=$(CDPATH= cd -P "$(dirname "$0")/.." && pwd -P)
-T=$(mktemp -d)
+T=$(mktemp -d "$D/.smoke.XXXXXX")
 RUNNER=
 cleanup() {
   if [ -n "$RUNNER" ]; then kill "$RUNNER" 2>/dev/null || :; wait "$RUNNER" 2>/dev/null || :; fi
