@@ -25,7 +25,6 @@ export PATH="$HOME/.nvm/versions/node/v22.23.4/bin:$PATH"
 SHOT_DATA=$(mktemp -d "$PWD/.screenshot-data.XXXXXX")
 export PIXEL_PARTY_BOARD_DATA_DIR="$SHOT_DATA"
 export PIXEL_PARTY_BOARD_PORT=8766
-export PIXEL_PARTY_BOARD_ROOTS="$SHOT_DATA/projects"
 node --input-type=module <<'JS'
 import { readFileSync, writeFileSync } from 'node:fs';
 const dir = process.env.PIXEL_PARTY_BOARD_DATA_DIR;
@@ -54,7 +53,7 @@ SHOT_SERVER=$!
 kill "$SHOT_SERVER"
 wait "$SHOT_SERVER" || :
 rm -rf "$SHOT_DATA"
-unset PIXEL_PARTY_BOARD_DATA_DIR PIXEL_PARTY_BOARD_PORT PIXEL_PARTY_BOARD_ROOTS
+unset PIXEL_PARTY_BOARD_DATA_DIR PIXEL_PARTY_BOARD_PORT
 ```
 
 To regenerate `shot-lineup.png` and all three placeholders, run

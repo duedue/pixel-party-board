@@ -4,3 +4,6 @@ data/
 *.bak-*
 node_modules/
 .DS_Store
+.smoke.*
+.mutations.*
+.screenshot-data.*

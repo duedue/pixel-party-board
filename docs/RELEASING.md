@@ -13,7 +13,7 @@ Before publication:
   Both must produce zero matches. Set the pattern locally; never commit private
   identifiers into a checklist or command example. Review binary images too.
 - Run the syntax checks, `sh test/smoke.sh` and `sh test/mutations.sh` on Node 22.
-- Start the app with synthetic data on port 8766 and confirm `/api/state` returns
+- Start the app with synthetic data (set `PIXEL_PARTY_BOARD_PORT=8766`) and confirm `/api/state` returns
   HTTP 200. Preview both site languages and verify their local assets resolve.
 - Review the labelled screenshot placeholders. Replace them with synthetic-data
   captures following [SCREENSHOTS.md](SCREENSHOTS.md) when available.
