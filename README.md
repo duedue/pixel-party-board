@@ -1,5 +1,7 @@
 # Pixel Party Board
+
 <img src="docs/images/pixel-party-board-icon.png" alt="Pixel Party Board icon" width="72" align="right">
+
 **Website: <https://duedue.github.io/pixel-party-board/>** ([繁體中文](https://duedue.github.io/pixel-party-board/zh-TW/)) · [Roadmap](ROADMAP.md)
 
 A local RPG-style dashboard for Claude Code windows: the main window is the hero,
