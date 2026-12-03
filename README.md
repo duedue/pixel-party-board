@@ -1,5 +1,4 @@
 # Pixel Party Board
-
 <img src="docs/images/pixel-party-board-icon.png" alt="Pixel Party Board icon" width="72" align="right">
 
 **Website: <https://duedue.github.io/pixel-party-board/>** ([繁體中文](https://duedue.github.io/pixel-party-board/zh-TW/)) · [Roadmap](ROADMAP.md)
@@ -53,7 +52,9 @@ Node 22, Claude Code, and a POSIX shell. No package installation is required.
    Stop with `./stop.sh`, using the same data directory environment.
 
 The five hook groups are PreToolUse (`Agent|SendMessage|Bash`), PostToolUse
-(`Agent|Bash`), SubagentStop, SessionStart, and Stop. Every example command is:
+(`.*`, all tools), SubagentStop, SessionStart, and Stop. Heartbeats are recorded
+only on PostToolUse; keep PreToolUse unchanged to avoid duplicate collection.
+Every example command is:
 
 ```sh
 PIXEL_PARTY_BOARD_DATA_DIR=/path/to/data PIXEL_PARTY_BOARD_ROOTS=/path/to/projects node /path/to/hook.mjs
@@ -78,8 +79,8 @@ when needed; an explicit choice takes priority.
 | `HOME`, `LANG` | Starting process environment | Passed, with PATH only, to the optional MR command. |
 
 Runtime data includes `events.jsonl`, its rotated `.1` file, `sessions.json`,
-`quests.json`, `config.json`, `server.log`, and `server.pid`. The data directory
-is mode 0700 and runtime files are mode 0600. Data initialization failure stops
+`hb-last.json`, `quests.json`, `config.json`, `server.log`, and `server.pid`.
+The data directory is mode 0700 and runtime files are mode 0600. Data initialization failure stops
 the server; hook failures silently exit 0 so tool calls can continue.
 
 ## Configuration
@@ -160,9 +161,13 @@ kind, and tool-use or agent id. Short descriptions come from Agent descriptions,
 SendMessage summaries, and codex descriptions (each at most 80 characters;
 codex records also have a fixed prefix). **Short descriptions may contain project
 names, ticket numbers, and file names.** The hook does not store prompts or
-command contents; ordinary shell commands are skipped, while background command
-descriptions may be recorded. Window names are read from transcript titles into
-`sessions.json`. Event and session files are private user data and are ignored by Git.
+command contents; background command descriptions may be recorded.
+Other tools, including ordinary Bash, record heartbeats with only time, session id,
+event, tool name (at most 60 characters), and `kind: "hb"`. Heartbeats never store
+parameters, commands, paths, or contents, and merge within 30 seconds per window.
+The heartbeat merge cache stores only session ids and last-write timestamps.
+MCP tool names may reveal service names. Window names are read from transcript
+titles into `sessions.json`. Event and session files are private user data and are ignored by Git.
 
 The page makes no automatic external connections. Fonts use a local stack:
 DotGothic16 if installed, then PingFang TC, Noto Sans TC, Microsoft JhengHei,
@@ -194,6 +199,7 @@ Verify with `node --check` and `curl`, not with headless Chrome (it leaves many 
 Run `sh test/smoke.sh` for isolated synthetic-data checks and
 `sh test/mutations.sh` for regression sensitivity checks. Tests pick a free port,
 use temporary directories and clean up their server processes.
+The heartbeat volume test advances a synthetic clock for one hour without sleeping.
 
 ## Website preview
 

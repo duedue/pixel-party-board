@@ -73,6 +73,7 @@ function liveMembers(events) {
   let quota = 0;
   const bucket = w => (by[w] ||= { running: new Map(), codex: [] });
   for (const e of events) {
+    if (e.kind === 'hb') continue;
     const b = bucket(e.who || e.session_id);
     if (e.tool === 'Agent' && e.event === 'PreToolUse') b.running.set(e.id || e.ts, e);
     // Agent PostToolUse is not an end signal: a background Agent returns "launched" right away.
@@ -107,13 +108,14 @@ function partyState(w, evsOf, members, fallbackIdle) {
   if (deciding) return { state: 'battle', stateDetail: deciding.desc || deciding.type || '', stateSince: deciding.since };
   // A background wait counts only while it is still the window's latest action
   // (turn-end / session events don't end it; a later tool call or message does).
-  const actions = evsOf.filter(e => !/^(Stop|SessionStart|SubagentStop)$/.test(e.event || ''));
+  const actions = evsOf.filter(e => e.kind !== 'hb' && !/^(Stop|SessionStart|SubagentStop)$/.test(e.event || ''));
   const lastAction = last(actions);
   const bg = lastAction && lastAction.kind === 'bg' && now - lastAction.ts < 45 * 60e3 ? lastAction : null;
   if (bg) return { state: 'bgwait', stateDetail: bg.desc, stateSince: bg.ts };
   const ev = last(evsOf.filter(e => now - e.ts < 10 * 60e3));
   if (ev) return { state: 'active', stateDetail: ev.desc || ev.tool || '', stateSince: ev.ts };
-  return { state: 'idle', stateDetail: evsOf.length ? '' : (fallbackIdle ? 'no-events' : ''), stateSince: last(evsOf)?.ts || null };
+  const activity = evsOf.filter(e => e.kind !== 'hb');
+  return { state: 'idle', stateDetail: activity.length ? '' : (fallbackIdle ? 'no-events' : ''), stateSince: last(activity)?.ts || null };
 }
 
 let stateCache = { at: 0, json: null };
@@ -273,7 +275,7 @@ async function buildState(fresh = false) {
   const allNames = new Set(Object.values(sess).filter(v => typeof v === 'string'));
   const seen = new Map();
   for (const e of allEv) {
-    if (!e.who) continue;
+    if (e.kind === 'hb' || !e.who) continue;
     const s = seen.get(e.who);
     if (!s) seen.set(e.who, { first: e.ts, last: e.ts }); else { if (e.ts < s.first) s.first = e.ts; if (e.ts > s.last) s.last = e.ts; }
   }
@@ -283,7 +285,7 @@ async function buildState(fresh = false) {
   const links = new Map(), stripRef = t => t.replace(/ \[[^\]]*\]$/, '');
   const link = (n, ts) => { const l = links.get(n); if (!l) links.set(n, { first: ts, last: ts }); else { if (ts < l.first) l.first = ts; if (ts > l.last) l.last = ts; } };
   if (HS) for (const e of allEv) {
-    if (e.tool !== 'SendMessage' || !e.who || typeof e.to !== 'string') continue;
+    if (e.kind === 'hb' || e.tool !== 'SendMessage' || !e.who || typeof e.to !== 'string') continue;
     const to = stripRef(e.to);
     if (e.who === HS && seen.has(to)) link(to, e.ts); else if (to === HS) link(e.who, e.ts);
   }
@@ -338,7 +340,7 @@ http.createServer(async (req, res) => {
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }).end(await buildState(new URL(req.url, 'http://localhost').searchParams.get('fresh') === '1'));
     } else if (url === '/api/events') {
       const since = +new URL(req.url, 'http://x').searchParams.get('since') || 0;
-      const ev = (await readEvents()).filter(e => e.ts > since).slice(-200);
+      const ev = (await readEvents()).filter(e => e.kind !== 'hb' && e.ts > since).slice(-200);
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }).end(JSON.stringify(ev));
     } else if (Object.hasOwn(LOCALES, url)) {
       res.writeHead(200, JH).end(await readFile(LOCALES[url]));

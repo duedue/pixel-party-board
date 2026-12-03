@@ -490,6 +490,107 @@ try {
       }
     }
   });
+  // Heartbeats participate only in activity and the idleHours window-key set.
+  const hb = (session_id, extra = {}) => ({ ts: Date.now() - 1000, session_id, event: 'PostToolUse', tool: 'Bash', kind: 'hb', ...extra });
+  writeFileSync(path.join(data, 'sessions.json'), JSON.stringify({ [sid]: 'window-a', synthetic: 'window-b' }));
+  putConfig(config({ hero: { session: '' }, parties: { idleHours: 1 } })); await start();
+  await check('single named or unnamed heartbeat window remains an implicit hero without members', () => {
+    for (const key of ['synthetic', 'unnamed-heartbeat']) {
+      putEvents([hb(key)]);
+      const s = state(); assert.equal(s.needMain, false); assert.equal(s.heroImplicit, true);
+      assert.equal(s.heroKey, key === 'synthetic' ? 'window-b' : 'unnamed-heartbeat');
+      assert.deepEqual(s.main_members, []); assert.deepEqual(s.parties, []); assert.deepEqual(s.unnamed_sessions, []);
+    }
+  });
+  await check('heartbeat keys obey idleHours and multiple windows require a main', () => {
+    putEvents([hb(sid), hb('synthetic')]); assert.equal(state().needMain, true);
+    putEvents([hb(sid, { ts: Date.now() - 2 * 3600e3 })]); assert.equal(state().heroImplicit, false);
+  });
+  putConfig(config()); await start();
+  await check('heartbeats activate an added party for ten minutes without messages or members', () => {
+    putEvents([hb('synthetic')]); const s = state(), p = s.parties[0];
+    assert.equal(p.state, 'active'); assert.equal(p.stateDetail, 'Bash'); assert.deepEqual(p.members, []);
+    assert.equal(p.firstSeen, null); assert.equal(p.lastSeen, null); assert.equal(s.codex_quota_since, null);
+    assert.deepEqual(JSON.parse(request('/api/events').text), []);
+    putEvents([hb('synthetic', { ts: Date.now() - 11 * 60e3 })]);
+    assert.equal(state().parties[0].state, 'idle'); assert.equal(state().parties[0].stateSince, null);
+  });
+  await check('heartbeats cannot dispatch or stop agents, codex, quota, links or unnamed members', () => {
+    putEvents([hb('unknown', { event: 'PreToolUse', tool: 'Bash' }),
+      hb('synthetic', { tool: 'Agent', event: 'PreToolUse' }),
+      hb('synthetic', { tool: 'SendMessage', to: 'window-a' })]);
+    const s = state(); assert.deepEqual(s.parties[0].members, []); assert.deepEqual(s.unnamed_sessions, []);
+    assert.equal(s.parties[0].firstLinked, null); assert.equal(s.codex_quota_since, null);
+  });
+  await check('heartbeats preserve battle and background wait priority', () => {
+    for (const [action, expected] of [
+      [agentEvent('synthetic'), 'battle'],
+      [agentEvent('synthetic', { tool: 'Bash', kind: 'bg', desc: 'Synthetic wait' }), 'bgwait'],
+      [agentEvent('synthetic', { tool: 'Bash', desc: 'codex:Synthetic task' }), 'battle'],
+    ]) {
+      putEvents([action, hb('synthetic', { ts: Date.now(), event: 'SubagentStop', tool: 'Agent' }), hb('synthetic', { ts: Date.now() })]);
+      assert.equal(state().parties[0].state, expected);
+    }
+  });
+  const hbData = path.join(T, 'heartbeat-data'); mkdirSync(hbData);
+  const hbEnv = { PIXEL_PARTY_BOARD_DATA_DIR: hbData, PIXEL_PARTY_BOARD_ROOTS: '/projects' };
+  const hbFile = path.join(hbData, 'events.jsonl'), lastFile = path.join(hbData, 'hb-last.json');
+  const input = { ...event, hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_input: { command: 'SYNTHETIC_COMMAND', description: 'SYNTHETIC_DESCRIPTION', path: '/synthetic/file' }, tool_use_id: 'synthetic-id' };
+  const records = () => readFileSync(hbFile, 'utf8').trim().split('\n').map(JSON.parse);
+  await check('ordinary Bash heartbeat stores exactly five safe fields and merges within 30 seconds', () => {
+    assert.equal(runHook(input, hbEnv).status, 0);
+    const j = records()[0]; assert.deepEqual(Object.keys(j).sort(), ['event', 'kind', 'session_id', 'tool', 'ts']);
+    assert.equal(j.kind, 'hb'); assert.equal(j.tool, 'Bash');
+    runHook(input, hbEnv); assert.equal(records().length, 1);
+    runHook({ ...input, session_id: 'other-window' }, hbEnv); assert.equal(records().length, 2);
+    assert.equal(statSync(lastFile).mode & 0o777, 0o600);
+    assert(!existsSync(path.join(hbData, 'sessions.json')));
+  });
+  await check('other tools heartbeat only after use and tool names are capped at 60 characters', () => {
+    const before = records().length;
+    runHook({ ...input, hook_event_name: 'PreToolUse', tool_name: 'Read' }, hbEnv);
+    assert.equal(records().length, before);
+    for (const tool_name of ['Read', 'Edit', 'Write', 'mcp__synthetic__' + 'x'.repeat(80)]) {
+      runHook({ ...input, session_id: tool_name, tool_name }, hbEnv);
+      assert.equal(records().at(-1).tool, tool_name.slice(0, 60));
+    }
+    runHook({ ...input, session_id: 'background', tool_input: { run_in_background: true } }, hbEnv);
+    assert.equal(records().length, before + 4);
+  });
+  await check('heartbeat merge cache compacts over 200 entries to the newest 50', () => {
+    writeFileSync(lastFile, JSON.stringify(Object.fromEntries(Array.from({ length: 200 }, (_, i) => ['window-' + i, i]))));
+    runHook({ ...input, session_id: 'newest' }, hbEnv);
+    const map = JSON.parse(readFileSync(lastFile)); assert.equal(Object.keys(map).length, 50);
+    assert(Object.hasOwn(map, 'newest')); assert(Object.hasOwn(map, 'window-199')); assert(!Object.hasOwn(map, 'window-150'));
+  });
+  await check('invalid or unwritable heartbeat cache still writes an event and hook failures exit zero', () => {
+    writeFileSync(lastFile, '{'); const n = records().length;
+    assert.equal(runHook(input, hbEnv).status, 0); assert.equal(records().length, n + 1);
+    assert.equal(runHook(input, { ...hbEnv, PIXEL_PARTY_BOARD_DATA_DIR: hbFile }).status, 0);
+    // A directory is reliably unwritable as a JSON file, including when tests run as root.
+    const badData = path.join(T, 'bad-cache'); mkdirSync(path.join(badData, 'hb-last.json'), { recursive: true });
+    assert.equal(runHook(input, { ...hbEnv, PIXEL_PARTY_BOARD_DATA_DIR: badData }).status, 0);
+    assert.equal(JSON.parse(readFileSync(path.join(badData, 'events.jsonl'))).kind, 'hb');
+  });
+  await check('one synthetic hour merges to 120 heartbeats without sleeping and retains rotation', () => {
+    const clock = path.join(T, 'heartbeat-clock.mjs');
+    writeFileSync(clock, 'Date.now = () => Number(process.env.SYNTHETIC_NOW);');
+    writeFileSync(hbFile, ''); writeFileSync(lastFile, '{}');
+    const baseTime = 1000000000000;
+    for (let i = 0; i < 240; i++) {
+      const r = runHook(input, { ...hbEnv, NODE_OPTIONS: '--import=' + clock, SYNTHETIC_NOW: String(baseTime + i * 15000) });
+      assert.equal(r.status, 0);
+    }
+    assert.equal(records().length, 120); assert(statSync(hbFile).size < 20 * 1024);
+    assert.equal(JSON.parse(readFileSync(lastFile))[sid], baseTime + 238 * 15000);
+    writeFileSync(hbFile, 'x'.repeat(2 * 1024 * 1024 + 1)); writeFileSync(lastFile, '{}');
+    runHook(input, hbEnv); assert(existsSync(hbFile + '.1')); assert.equal(records().length, 1);
+  });
+  await check('hook example collects all PostToolUse tools while preserving PreToolUse matcher', () => {
+    const hooks = JSON.parse(readFileSync(path.join(ROOT, 'hooks.example.json'))).hooks;
+    assert.equal(hooks.PostToolUse[0].matcher, '.*'); assert.equal(hooks.PreToolUse[0].matcher, 'Agent|SendMessage|Bash');
+  });
+
 } catch (e) { failures++; console.error('FAIL setup: ' + e.stack); }
 finally { await stop(); }
 console.log(`${failures ? 'FAIL' : 'PASS'}: ${checks} checks, ${failures} failures`);

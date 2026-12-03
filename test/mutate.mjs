@@ -1,8 +1,11 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 const kind = process.argv[2];
-const file = kind.startsWith('site-') ? 'site/index.html' : kind === 'locale-parity' ? 'locales/zh-Hant.json' : kind === 'roots' ? 'hook.mjs' : kind === 'job-override' ? 'jobs.mjs' : 'server.mjs';
+const file = kind.startsWith('site-') ? 'site/index.html' : kind === 'locale-parity' ? 'locales/zh-Hant.json' : ['roots', 'hb-desc', 'hb-merge'].includes(kind) ? 'hook.mjs' : kind === 'job-override' ? 'jobs.mjs' : 'server.mjs';
 let s = readFileSync(file, 'utf8'), from, to;
 switch (kind) {
+  case 'hb-messages': from = "e.kind !== 'hb' && e.ts > since"; to = 'e.ts > since'; break;
+  case 'hb-desc': from = "tool: cut(tool, 60), kind: 'hb'"; to = "tool: cut(tool, 60), kind: 'hb', desc: cut(ti.description, 80)"; break;
+  case 'hb-merge': from = "if (kind === 'hb' && mergeHeartbeat(d.session_id, ts))"; to = 'if (false)'; break;
   case 'site-script': from = '</head>'; to = '<script src="https://example.invalid/x.js"></script>\n</head>'; break;
   case 'site-missing-image': from = 'src="assets/icon-512.png"'; to = 'src="assets/missing-image.png"'; break;
   case 'lang-enum': from = 'LANGS.includes(s) ? s : undefined'; to = 's'; break;

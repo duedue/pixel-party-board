@@ -28,6 +28,21 @@ function sessionName(sid, tp) {
   } catch {}
 }
 
+// Best-effort merge state: cache failures must never suppress an event.
+function mergeHeartbeat(sid, ts) {
+  const f = path.join(DATA_DIR, 'hb-last.json');
+  try {
+    let map = {};
+    try { map = JSON.parse(readFileSync(f, 'utf8')); } catch (e) { if (e.code !== 'ENOENT') return false; }
+    if (!map || typeof map !== 'object' || Array.isArray(map)) return false;
+    if (Object.hasOwn(map, sid) && ts - map[sid] < 30000) return true;
+    Object.defineProperty(map, sid, { value: ts, enumerable: true, configurable: true, writable: true });
+    if (Object.keys(map).length > 200) map = Object.fromEntries(Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, 50));
+    writeFileSync(f, JSON.stringify(map), { mode: 0o600 }); chmodSync(f, 0o600);
+  } catch {}
+  return false;
+}
+
 try {
   const d = JSON.parse(readFileSync(0, 'utf8'));
   const cwd = d.cwd || '';
@@ -49,13 +64,19 @@ try {
       kind = /hit your usage limit|usage limit reached|insufficient_quota|rate_limit_exceeded/i.test(out) ? 'codex-quota' : 'codex-end';
     }
   }
-  else if (tool === 'Bash' && ti.run_in_background === true && ev === 'PreToolUse') { desc = cut(ti.description, 80); kind = 'bg'; } // description only, never the command
-  else if (tool === 'Bash') process.exit(0); // non-codex Bash: not an activity of interest
-  const rec = { ts: Date.now(), session_id: d.session_id, event: ev, tool, agent_type: d.agent_type || ti.subagent_type || '', to, desc, kind, id: d.tool_use_id || d.agent_id || '' };
+  else if (tool === 'Bash' && ti.run_in_background === true) {
+    if (ev !== 'PreToolUse') process.exit(0);
+    desc = cut(ti.description, 80); kind = 'bg';
+  } // description only, never the command
+  else if (ev === 'PostToolUse') kind = 'hb';
+  else if (ev === 'PreToolUse') process.exit(0);
+  const ts = Date.now();
+  if (kind === 'hb' && mergeHeartbeat(d.session_id, ts)) process.exit(0);
+  const rec = kind === 'hb' ? { ts, session_id: d.session_id, event: ev, tool: cut(tool, 60), kind: 'hb' } : { ts, session_id: d.session_id, event: ev, tool, agent_type: d.agent_type || ti.subagent_type || '', to, desc, kind, id: d.tool_use_id || d.agent_id || '' };
   const ef = path.join(DATA_DIR, 'events.jsonl');
   try { if (statSync(ef).size > 2 * 1024 * 1024) renameSync(ef, ef + '.1'); } catch {}
   appendFileSync(ef, JSON.stringify(rec) + '\n', { mode: 0o600 }); chmodSync(ef, 0o600);
   if (ev === 'SessionStart' || !rec.session_id) { /* fallthrough */ }
-  sessionName(d.session_id, d.transcript_path);
+  if (kind !== 'hb') sessionName(d.session_id, d.transcript_path);
 } catch {}
 process.exit(0);
