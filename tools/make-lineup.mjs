@@ -1,6 +1,6 @@
 // Deterministic, dependency-free PNG assets. Run from any working directory.
 import { deflateSync } from 'node:zlib';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CHAR_TABLE, PALETTES, SPRITES } from '../sprites.js';
 const out = fileURLToPath(new URL('../site/assets/', import.meta.url));
@@ -68,7 +68,9 @@ function label(image, text, y, color, size = 8) {
     for (let j = 0; j < 15; j++) if (bits[j] === '1') image.rect(x + (i * 4 + j % 3) * size, y + Math.floor(j / 3) * size, size, size, color);
   });
 }
+const force = process.argv.includes('--placeholders');
 for (const name of ['map', 'squad', 'settings']) {
+  if (!force && existsSync(out + `shot-${name}.png`)) continue; // never overwrite real screenshots
   const image = canvas(1280, 800);
   image.rect(28, 28, 1224, 744, '#2fb89a'); image.rect(36, 36, 1208, 728, '#14213a');
   image.rect(48, 48, 1184, 704, '#1d6f66'); image.rect(52, 52, 1176, 696, '#0b1020');
@@ -76,4 +78,4 @@ for (const name of ['map', 'squad', 'settings']) {
   label(image, 'SCREENSHOT PENDING', 408, '#e6efe9');
   image.save(`shot-${name}.png`);
 }
-console.log('Generated lineup and 3 screenshot placeholders');
+console.log('Generated lineup; screenshot placeholders only where missing or with --placeholders');

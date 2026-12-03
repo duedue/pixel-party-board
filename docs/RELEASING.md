@@ -15,8 +15,8 @@ Before publication:
 - Run the syntax checks, `sh test/smoke.sh` and `sh test/mutations.sh` on Node 22.
 - Start the app with synthetic data (set `PIXEL_PARTY_BOARD_PORT=8766`) and confirm `/api/state` returns
   HTTP 200. Preview both site languages and verify their local assets resolve.
-- Review the labelled screenshot placeholders. Replace them with synthetic-data
-  captures following [SCREENSHOTS.md](SCREENSHOTS.md) when available.
+- Review the three screenshots (synthetic demo data only, no real window names or
+  paths). Retake them following [SCREENSHOTS.md](SCREENSHOTS.md) if the UI changed.
 - Confirm the site has no scripts, analytics, web fonts or third-party resources.
 - Review the MIT license, README, roadmap and installation instructions.
 

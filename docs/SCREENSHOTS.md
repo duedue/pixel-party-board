@@ -56,7 +56,7 @@ rm -rf "$SHOT_DATA"
 unset PIXEL_PARTY_BOARD_DATA_DIR PIXEL_PARTY_BOARD_PORT
 ```
 
-To regenerate `shot-lineup.png` and all three placeholders, run
-`node tools/make-lineup.mjs`. It uses only built-in Node modules and the existing
-sprite data; its PNG output is deterministic. It overwrites real captures too,
-so regenerate before taking screenshots, or preserve captures separately.
+To regenerate `shot-lineup.png`, run `node tools/make-lineup.mjs`. It uses only
+built-in Node modules and the existing sprite data; its PNG output is deterministic.
+It writes a screenshot placeholder only when that file is missing, and overwrites
+real captures only when you pass `--placeholders`.

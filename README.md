@@ -202,9 +202,9 @@ cd site && python3 -m http.server 8080 --bind 127.0.0.1
 ```
 
 Open `http://127.0.0.1:8080/` or `http://127.0.0.1:8080/zh-TW/`.
-Regenerate the sprite lineup and neutral screenshot placeholders with
-`node tools/make-lineup.mjs` from the repository root. This overwrites all four
-showcase PNGs; see [the screenshot guide](docs/SCREENSHOTS.md) before replacing them.
+Regenerate the sprite lineup with `node tools/make-lineup.mjs` from the repository
+root. Existing screenshots are never overwritten unless you pass `--placeholders`;
+see [the screenshot guide](docs/SCREENSHOTS.md).
 
 ## License
 
