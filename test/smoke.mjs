@@ -47,7 +47,8 @@ async function start(dir = ROOT, customEnv = env) {
   throw new Error('server did not become ready');
 }
 function runHook(input, extra = {}, dir = ROOT) {
-  return spawnSync(process.execPath, [path.join(dir, 'hook.mjs')], { input: JSON.stringify(input), encoding: 'utf8', env: { ...env, ...extra } });
+  const stdin = typeof input === 'string' ? input : JSON.stringify(input);
+  return spawnSync(process.execPath, [path.join(dir, 'hook.mjs')], { input: stdin, encoding: 'utf8', env: { ...env, ...extra } });
 }
 const sid = '00000000-0000-0000-0000-000000000000';
 const event = { cwd: '/projects/demo', session_id: sid, hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_input: { description: 'Synthetic task', subagent_type: 'pioneer' } };
@@ -414,6 +415,16 @@ try {
   const he = { PIXEL_PARTY_BOARD_DATA_DIR: hookData, PIXEL_PARTY_BOARD_ROOTS: '/projects' };
   await check('hook records synthetic stdin in configured data directory', () => {
     assert.equal(runHook(event, he).status, 0); const j = JSON.parse(readFileSync(path.join(hookData, 'events.jsonl'), 'utf8')); assert.equal(j.desc, 'Synthetic task'); assert.equal(j.session_id, sid);
+  });
+  await check('hook ignores empty and non-JSON stdin without output or data writes', () => {
+    for (const [label, stdin] of [['empty', ''], ['non-JSON', '{not json']]) {
+      const malformedData = path.join(T, `malformed-${label}`);
+      const r = runHook(stdin, { ...he, PIXEL_PARTY_BOARD_DATA_DIR: malformedData });
+      assert.equal(r.status, 0, `${label}: ${r.stderr}`);
+      assert.equal(r.stdout, '', label);
+      assert.equal(r.stderr, '', label);
+      assert.equal(existsSync(malformedData), false, `${label}: data directory created`);
+    }
   });
   await check('roots reject unrelated and prefix-collision paths', () => {
     const f = path.join(hookData, 'events.jsonl'), before = readFileSync(f, 'utf8');
